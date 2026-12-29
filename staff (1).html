@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KundaOne — Staff / Sub-Admin Portal</title>
+  <style>
+    :root { --primary: #0b2545; --accent: #f97316; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --success: #16a34a; --danger: #dc2626; --blue: #0284c7; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 50px; }
+    header { background: linear-gradient(135deg, #0b2545 0%, #173b66 100%); color: white; padding: 12px 16px; position: sticky; top: 0; z-index: 120; box-shadow: 0 4px 14px rgba(11,37,69,0.25); }
+    .header-inner { max-width: 860px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.15rem; font-weight: 900; }
+    .brand h1 span { color: var(--accent); }
+    .brand small { font-size: 0.72rem; color: #fed7aa; display: block; }
+    .container { max-width: 860px; margin: 0 auto; padding: 14px; }
+
+    .login-wrap { max-width: 400px; margin: 48px auto; background: #fff; padding: 24px; border-radius: 18px; border: 1px solid #e2e8f0; box-shadow: 0 10px 28px rgba(11,37,69,0.1); }
+    .login-wrap h2 { color: var(--primary); font-size: 1.25rem; margin-bottom: 6px; text-align: center; }
+    .login-wrap p { color: var(--muted); font-size: 0.82rem; text-align: center; margin-bottom: 16px; }
+    .alert-box { background: #fee2e2; border: 1.5px solid #dc2626; color: #991b1b; padding: 11px 13px; border-radius: 12px; font-size: 0.84rem; font-weight: 700; margin-bottom: 12px; display: none; line-height: 1.45; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media(min-width:640px){ .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-box { background: white; padding: 12px 10px; border-radius: 13px; text-align: center; border: 1px solid #e2e8f0; }
+    .stat-box small { font-size: 0.72rem; color: var(--muted); display: block; font-weight: 700; }
+    .stat-box b { font-size: 1.3rem; display: block; margin-top: 3px; color: var(--primary); }
+
+    .nav-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .nav-btn { padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: white; font-weight: 800; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+    .nav-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .card { background: var(--card); border-radius: 15px; padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    label { font-size: 0.76rem; font-weight: 700; color: var(--primary); display: block; margin-top: 8px; margin-bottom: 4px; }
+    label:first-child { margin-top: 0; }
+    select, input { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 0.88rem; background: #fff; outline: none; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { background: var(--primary); color: white; border: none; padding: 9px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.84rem; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-accent { background: var(--accent); }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-blue { background: var(--blue); }
+    .btn-sm { padding: 5px 10px; font-size: 0.75rem; }
+
+    .pill { padding: 3px 9px; border-radius: 14px; font-size: 0.7rem; font-weight: 800; background: #fef3c7; color: #92400e; display: inline-block; }
+    .pill.live, .pill.done { background: #dcfce7; color: #166534; }
+    .pill.soon { background: #ffedd5; color: #9a3412; }
+    .pill.blocked { background: #fee2e2; color: #991b1b; }
+    .pill.delivery { background: #e0f2fe; color: #075985; }
+
+    .list-row { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-top: 8px; background: #f8fafc; font-size: 0.84rem; }
+    .row-flex { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #0b2545; color: white; padding: 9px 16px; border-radius: 22px; font-size: 0.84rem; font-weight: 700; z-index: 500; display: none; }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- LOGIN VIEW -->
+<div id="loginView" class="container">
+  <div class="login-wrap">
+    <h2>🎧 KundaOne Staff Login</h2>
+    <p>Work-From-Home Sub-Admin Portal (Zero Earnings Access)</p>
+    <div id="loginAlert" class="alert-box"></div>
+    <label>Username</label>
+    <input type="text" id="loginUsername" placeholder="ಉದಾ: kavya01" autocomplete="username" oninput="this.value=this.value.toLowerCase().trim()">
+    <label>4-Digit PIN</label>
+    <input type="password" id="loginPin" maxlength="6" placeholder="••••" autocomplete="current-password">
+    <button type="button" class="btn btn-accent" style="width:100%; margin-top:16px; padding:11px;" onclick="attemptStaffLogin()">🔐 Login to Duty Portal</button>
+    <small style="display:block; text-align:center; color:var(--muted); margin-top:12px;">Access strictly restricted to assigned IST Duty Time.</small>
+  </div>
+</div>
+
+<!-- DASHBOARD VIEW -->
+<div id="appView" style="display:none;">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Kunda<span>One</span> Staff Portal</h1>
+        <small id="staffHeaderInfo">Logged in • Zone • Duty Time</small>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn btn-sm btn-blue" onclick="refreshAllData(true)">🔄 Sync</button>
+        <button type="button" class="btn btn-sm btn-danger" onclick="forceLogout('Logged out successfully.')">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="liveAlertBanner" class="alert-box"></div>
+
+    <!-- ORDER COUNTS ONLY (ZERO FINANCIAL / EARNINGS DATA) -->
+    <div class="stats-grid">
+      <div class="stat-box"><small>New / Pending</small><b id="stPending" style="color:var(--accent);">0</b></div>
+      <div class="stat-box"><small>Preparing / Ready</small><b id="stReady" style="color:var(--blue);">0</b></div>
+      <div class="stat-box"><small>Out for Delivery</small><b id="stOut" style="color:#7c3aed;">0</b></div>
+      <div class="stat-box"><small>Delivered Count</small><b id="stDelivered" style="color:var(--success);">0</b></div>
+    </div>
+
+    <div class="nav-pills" id="staffNavPills"></div>
+
+    <!-- TAB: ORDERS -->
+    <div id="tab-orders" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div class="row-flex">
+          <h3 style="font-size:1rem;">📦 Orders Management</h3>
+          <input type="text" id="ordSearch" placeholder="🔍 ID / Name / Phone..." oninput="renderOrdersTab()" style="max-width:200px; padding:6px 10px;">
+        </div>
+        <div id="ordersBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: ASSIGN RIDERS -->
+    <div id="tab-riders" class="tab-pane" style="display:none;">
+      <div class="card">
+        <h3 style="font-size:1rem;">🛵 Assign Delivery Boy to Orders</h3>
+        <div id="ridersAssignBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: PRODUCTS / STOCK -->
+    <div id="tab-products" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div class="row-flex">
+          <h3 style="font-size:1rem;">🛒 Products / Stock & Rates</h3>
+          <input type="text" id="prodSearch" placeholder="🔍 Search item..." oninput="renderProductsTab()" style="max-width:200px; padding:6px 10px;">
+        </div>
+        <div id="productsBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: AUTO / TAXI -->
+    <div id="tab-drivers" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div class="row-flex">
+          <h3 style="font-size:1rem;">🚕 Auto / Taxi Directory</h3>
+          <input type="text" id="drvSearch" placeholder="🔍 Name / Stand / Phone..." oninput="renderDriversTab()" style="max-width:200px; padding:6px 10px;">
+        </div>
+        <div id="driversBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: COURIERS -->
+    <div id="tab-couriers" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div class="row-flex">
+          <h3 style="font-size:1rem;">🚚 Kunda Courier Orders</h3>
+          <input type="text" id="courSearch" placeholder="🔍 ID / Sender / Receiver..." oninput="renderCouriersTab()" style="max-width:200px; padding:6px 10px;">
+        </div>
+        <div id="couriersBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const RTDB_BASE = "https://kundaone-6c532-default-rtdb.firebaseio.com/kundafresh_rtdb";
+  let currentStaff = null;
+  let dutyCheckTimer = null;
+  let cacheOrders = [];
+  let cacheRiders = [];
+  let cacheItems = [];
+  let cacheDrivers = [];
+  let cacheCouriers = [];
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(window._stToast);
+    window._stToast = setTimeout(() => { el.style.display = "none"; }, 2400);
+  }
+
+  async function rtdbGet(path) {
+    try {
+      const res = await fetch(`${RTDB_BASE}/${path}.json`);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; }
+  }
+
+  async function rtdbPut(path, val) {
+    try {
+      await fetch(`${RTDB_BASE}/${path}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(val)
+      });
+    } catch (e) {}
+  }
+
+  function normArr(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val.filter(Boolean);
+    if (typeof val === "object") return Object.entries(val).map(([k, v]) => (v && typeof v === "object" ? { id: v.id || k, ...v } : null)).filter(Boolean);
+    return [];
+  }
+
+  function getIstHHMM() {
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const ist = new Date(utc + (5.5 * 3600000));
+    const hh = String(ist.getHours()).padStart(2, "0");
+    const mm = String(ist.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+
+  function isWithinDutyTime(start, end) {
+    const nowStr = getIstHHMM();
+    const s = start || "00:00";
+    const e = end || "23:59";
+    if (s <= e) return nowStr >= s && nowStr <= e;
+    return nowStr >= s || nowStr <= e;
+  }
+
+  function showDutyBlockedMessage(start, end) {
+    const msg = `⏳ ನಿಮ್ಮ ಕೆಲಸದ ಸಮಯ ಮುಗಿದಿದೆ ಅಥವಾ ಖಾತೆ ನಿಷ್ಕ್ರಿಯಗೊಂಡಿದೆ (Duty Time: ${start || "08:00"} - ${end || "20:00"}). ದಯವಿಟ್ಟು Master Admin ಸಂಪರ್ಕಿಸಿ.`;
+    const a = document.getElementById("loginAlert");
+    a.textContent = msg;
+    a.style.display = "block";
+    return msg;
+  }
+
+  async function attemptStaffLogin() {
+    const username = (document.getElementById("loginUsername").value || "").trim().toLowerCase();
+    const pin = (document.getElementById("loginPin").value || "").trim();
+    const alertEl = document.getElementById("loginAlert");
+    alertEl.style.display = "none";
+
+    if (!username || !pin) {
+      alertEl.textContent = "Username ಮತ್ತು PIN ನಮೂದಿಸಿ.";
+      alertEl.style.display = "block";
+      return;
+    }
+
+    const sa = await rtdbGet(`sub_admins/${username}`);
+    if (!sa || String(sa.pin) !== String(pin)) {
+      alertEl.textContent = "❌ Invalid Username or PIN.";
+      alertEl.style.display = "block";
+      return;
+    }
+
+    if (sa.enabled !== true || !isWithinDutyTime(sa.dutyStart, sa.dutyEnd)) {
+      showDutyBlockedMessage(sa.dutyStart, sa.dutyEnd);
+      return;
+    }
+
+    currentStaff = { ...sa, username };
+    document.getElementById("loginView").style.display = "none";
+    document.getElementById("appView").style.display = "block";
+    document.getElementById("staffHeaderInfo").textContent = `${sa.name} (@${username}) • Zone: ${sa.allowedZone || "ALL"} • Duty: ${sa.dutyStart}–${sa.dutyEnd} IST`;
+    buildDynamicTabs();
+    await refreshAllData(true);
+
+    if (dutyCheckTimer) clearInterval(dutyCheckTimer);
+    dutyCheckTimer = setInterval(liveDutyCheck, 15000);
+  }
+
+  async function liveDutyCheck() {
+    if (!currentStaff) return;
+    const sa = await rtdbGet(`sub_admins/${currentStaff.username}`);
+    if (!sa || sa.enabled !== true || !isWithinDutyTime(sa.dutyStart, sa.dutyEnd)) {
+      const msg = showDutyBlockedMessage(sa?.dutyStart || currentStaff.dutyStart, sa?.dutyEnd || currentStaff.dutyEnd);
+      forceLogout(msg);
+      return;
+    }
+    currentStaff = { ...sa, username: currentStaff.username };
+  }
+
+  function forceLogout(reasonMsg) {
+    if (dutyCheckTimer) { clearInterval(dutyCheckTimer); dutyCheckTimer = null; }
+    currentStaff = null;
+    document.getElementById("appView").style.display = "none";
+    document.getElementById("loginView").style.display = "block";
+    if (reasonMsg) {
+      const a = document.getElementById("loginAlert");
+      a.textContent = reasonMsg;
+      a.style.display = "block";
+    }
+  }
+
+  function zoneMatches(itemZone) {
+    if (!currentStaff || !currentStaff.allowedZone || currentStaff.allowedZone === "ALL") return true;
+    return String(itemZone || "").toLowerCase().includes(String(currentStaff.allowedZone).toLowerCase());
+  }
+
+  function buildDynamicTabs() {
+    const p = currentStaff?.permissions || {};
+    const tabs = [];
+    if (p.canManageOrders) tabs.push({ id: "tab-orders", label: "📦 Orders" });
+    if (p.canAssignRiders) tabs.push({ id: "tab-riders", label: "🛵 Assign Rider" });
+    if (p.canEditProducts) tabs.push({ id: "tab-products", label: "🛒 Products / Stock" });
+    if (p.canManageDrivers) tabs.push({ id: "tab-drivers", label: "🚕 Auto / Taxi" });
+    if (p.canViewCouriers) tabs.push({ id: "tab-couriers", label: "🚚 Courier" });
+
+    const nav = document.getElementById("staffNavPills");
+    document.querySelectorAll(".tab-pane").forEach(el => el.style.display = "none");
+
+    if (!tabs.length) {
+      nav.innerHTML = "";
+      document.getElementById("liveAlertBanner").textContent = "No permissions enabled for your account. Contact Master Admin.";
+      document.getElementById("liveAlertBanner").style.display = "block";
+      return;
+    }
+    document.getElementById("liveAlertBanner").style.display = "none";
+    nav.innerHTML = tabs.map((t, idx) => `<button type="button" class="nav-btn ${idx === 0 ? "active" : ""}" onclick="openStaffTab('${t.id}', this)">${t.label}</button>`).join("");
+    openStaffTab(tabs[0].id, nav.querySelector("button"));
+  }
+
+  function openStaffTab(tabId, btn) {
+    document.querySelectorAll(".tab-pane").forEach(el => el.style.display = "none");
+    const target = document.getElementById(tabId);
+    if (target) target.style.display = "block";
+    document.querySelectorAll("#staffNavPills .nav-btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  async function refreshAllData(showToast) {
+    const [oRaw, rRaw, iRaw, dRaw, cRaw] = await Promise.all([
+      rtdbGet("orders"),
+      rtdbGet("riders"),
+      rtdbGet("items"),
+      rtdbGet("auto_taxi_drivers"),
+      rtdbGet("courier_orders")
+    ]);
+    cacheOrders = normArr(oRaw);
+    cacheRiders = normArr(rRaw);
+    cacheItems = normArr(iRaw);
+    cacheDrivers = normArr(dRaw);
+    cacheCouriers = normArr(cRaw);
+
+    renderOrderCounts();
+    renderOrdersTab();
+    renderRidersAssignTab();
+    renderProductsTab();
+    renderDriversTab();
+    renderCouriersTab();
+    if (showToast) toast("🔄 Data synced!");
+  }
+
+  function renderOrderCounts() {
+    const myOrders = cacheOrders.filter(o => zoneMatches(o.zone));
+    let pending = 0, ready = 0, out = 0, delivered = 0;
+    myOrders.forEach(o => {
+      const st = String(o.status || "Pending").toLowerCase();
+      if (st === "pending" || st === "new" || st === "assigned") pending++;
+      else if (st === "accepted" || st === "ready for pickup" || st === "preparing") ready++;
+      else if (st === "out for delivery") out++;
+      else if (st === "delivered") delivered++;
+    });
+    document.getElementById("stPending").textContent = String(pending);
+    document.getElementById("stReady").textContent = String(ready);
+    document.getElementById("stOut").textContent = String(out);
+    document.getElementById("stDelivered").textContent = String(delivered);
+  }
+
+  async function updateStaffOrderStatus(orderId, nextStatus) {
+    const idx = cacheOrders.findIndex(o => String(o.id) === String(orderId));
+    if (idx < 0) return;
+    cacheOrders[idx].status = nextStatus;
+    cacheOrders[idx].updatedBy = currentStaff.name;
+    await rtdbPut("orders", cacheOrders);
+    renderOrderCounts();
+    renderOrdersTab();
+    toast(`Order #${orderId} → ${nextStatus}`);
+  }
+
+  async function assignStaffRider(orderId, riderId) {
+    const idx = cacheOrders.findIndex(o => String(o.id) === String(orderId));
+    if (idx < 0) return;
+    cacheOrders[idx].assignedRider = riderId || null;
+    if (riderId && cacheOrders[idx].status === "Pending") cacheOrders[idx].status = "Assigned";
+    cacheOrders[idx].updatedBy = currentStaff.name;
+    await rtdbPut("orders", cacheOrders);
+    renderOrderCounts();
+    renderOrdersTab();
+    renderRidersAssignTab();
+    toast(`Order #${orderId} rider updated!`);
+  }
+
+  function renderOrdersTab() {
+    const box = document.getElementById("ordersBox");
+    if (!box) return;
+    const q = (document.getElementById("ordSearch")?.value || "").toLowerCase();
+    const list = cacheOrders.filter(o => zoneMatches(o.zone)).filter(o =>
+      !q || String(o.id || "").toLowerCase().includes(q) || String(o.name || "").toLowerCase().includes(q) || String(o.phone || "").includes(q)
+    );
+    if (!list.length) { box.innerHTML = "<p style='color:var(--muted);'>No orders found in your zone.</p>"; return; }
+    const riders = cacheRiders.filter(r => r && r.verified && !r.blocked);
+    box.innerHTML = list.map(o => {
+      const statusOpts = ["Pending", "Assigned", "Accepted", "Ready for Pickup", "Out for Delivery", "Delivered", "Cancelled"]
+        .map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`).join("");
+      const riderOpts = `<option value="">-- Unassigned --</option>` + riders.map(r => `<option value="${esc(r.id)}" ${o.assignedRider === r.id ? "selected" : ""}>${esc(r.code)}</option>`).join("");
+      return `<div class="list-row">
+        <div class="row-flex">
+          <b>#${esc(o.id)} • ${esc(o.name)} (${esc(o.phone)})</b>
+          <div>
+            ${o.updatedBy ? `<span class="pill delivery">By: ${esc(o.updatedBy)}</span>` : ""}
+            <span class="pill ${o.status === "Delivered" ? "done" : "soon"}">${esc(o.status || "Pending")}</span>
+          </div>
+        </div>
+        <small style="color:var(--muted); display:block; margin-top:4px;">📍 ${esc(o.addr || "")} (${esc(o.zone || "")})</small>
+        <div style="font-size:0.78rem; margin-top:3px;">${(o.items || []).map(i => `${esc(i.name)} ×${i.qty || 1}`).join(", ")}</div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label>Order Status</label>
+            <select onchange="updateStaffOrderStatus('${esc(o.id)}', this.value)">${statusOpts}</select>
+          </div>
+          ${currentStaff?.permissions?.canAssignRiders ? `<div><label>Assign Rider</label><select onchange="assignStaffRider('${esc(o.id)}', this.value)">${riderOpts}</select></div>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderRidersAssignTab() {
+    const box = document.getElementById("ridersAssignBox");
+    if (!box) return;
+    const activeOrders = cacheOrders.filter(o => zoneMatches(o.zone) && o.status !== "Delivered" && o.status !== "Cancelled");
+    const riders = cacheRiders.filter(r => r && r.verified && !r.blocked);
+    if (!activeOrders.length) { box.innerHTML = "<p style='color:var(--muted);'>No active orders needing rider assignment.</p>"; return; }
+    box.innerHTML = activeOrders.map(o => {
+      const riderOpts = `<option value="">-- Select Rider --</option>` + riders.map(r => `<option value="${esc(r.id)}" ${o.assignedRider === r.id ? "selected" : ""}>${esc(r.code)} (${r.dutyStatus !== "OFFLINE" ? "ON DUTY" : "OFFLINE"})</option>`).join("");
+      return `<div class="list-row row-flex">
+        <div><b>#${esc(o.id)} • ${esc(o.name)}</b><br><small style="color:var(--muted);">${esc(o.zone || "")} • ${esc(o.status || "Pending")}</small></div>
+        <select style="max-width:210px;" onchange="assignStaffRider('${esc(o.id)}', this.value)">${riderOpts}</select>
+      </div>`;
+    }).join("");
+  }
+
+  async function toggleStaffItemStock(itemId) {
+    const idx = cacheItems.findIndex(x => String(x.id) === String(itemId));
+    if (idx < 0) return;
+    const next = !(cacheItems[idx].inStock !== false && cacheItems[idx].available !== false);
+    cacheItems[idx].inStock = next;
+    cacheItems[idx].available = next;
+    await rtdbPut("items", cacheItems);
+    await rtdbPut("catalog", cacheItems);
+    renderProductsTab();
+    toast(next ? "Item marked IN STOCK" : "Item marked OUT OF STOCK");
+  }
+
+  async function updateStaffItemPrice(itemId, val) {
+    const idx = cacheItems.findIndex(x => String(x.id) === String(itemId));
+    if (idx < 0) return;
+    const num = Math.max(0, Number(val) || 0);
+    cacheItems[idx].price = num;
+    cacheItems[idx].pricePer500g = num;
+    await rtdbPut("items", cacheItems);
+    await rtdbPut("catalog", cacheItems);
+    toast("Rate updated!");
+  }
+
+  function renderProductsTab() {
+    const box = document.getElementById("productsBox");
+    if (!box) return;
+    const q = (document.getElementById("prodSearch")?.value || "").toLowerCase();
+    const list = cacheItems.filter(it => zoneMatches(it.zone)).filter(it => !q || String(it.name || "").toLowerCase().includes(q));
+    if (!list.length) { box.innerHTML = "<p style='color:var(--muted);'>No items found.</p>"; return; }
+    box.innerHTML = list.map(it => {
+      const avail = it.inStock !== false && it.available !== false;
+      return `<div class="list-row row-flex">
+        <div>
+          <b>${esc(it.name)}</b> <span class="pill ${avail ? "live" : "blocked"}">${avail ? "IN STOCK" : "OUT OF STOCK"}</span><br>
+          <small style="color:var(--muted);">${esc(it.cat || "")} • ${esc(it.zone || "")}</small>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="number" value="${Number(it.pricePer500g ?? it.price ?? 0)}" style="width:82px; padding:5px 7px;" onchange="updateStaffItemPrice('${esc(it.id)}', this.value)">
+          <button type="button" class="btn btn-sm ${avail ? "btn-danger" : "btn-success"}" onclick="toggleStaffItemStock('${esc(it.id)}')">${avail ? "Set OFF" : "Set ON"}</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderDriversTab() {
+    const box = document.getElementById("driversBox");
+    if (!box) return;
+    const q = (document.getElementById("drvSearch")?.value || "").toLowerCase();
+    const list = cacheDrivers.filter(d => !q || `${d.name || ""} ${d.standZone || d.stand || ""} ${d.phone || ""}`.toLowerCase().includes(q));
+    if (!list.length) { box.innerHTML = "<p style='color:var(--muted);'>No drivers found.</p>"; return; }
+    box.innerHTML = list.map(d => `<div class="list-row row-flex">
+      <div><b>${esc(d.name)}</b> • ${esc(d.vehicleType || "")} (${esc(d.vehicleNumber || "")})<br><small style="color:var(--muted);">📍 ${esc(d.standZone || d.stand || "")} • 📞 ${esc(d.phone || "")}</small></div>
+      <a href="tel:${esc(d.phone || "")}" class="btn btn-sm btn-blue" style="text-decoration:none;">📞 Call</a>
+    </div>`).join("");
+  }
+
+  async function updateStaffCourierStatus(id, st) {
+    const idx = cacheCouriers.findIndex(c => String(c.id) === String(id));
+    if (idx < 0) return;
+    cacheCouriers[idx].status = st;
+    cacheCouriers[idx].updatedBy = currentStaff.name;
+    await rtdbPut("courier_orders", cacheCouriers);
+    renderCouriersTab();
+    toast(`Courier #${id} → ${st}`);
+  }
+
+  function renderCouriersTab() {
+    const box = document.getElementById("couriersBox");
+    if (!box) return;
+    const q = (document.getElementById("courSearch")?.value || "").toLowerCase();
+    const list = cacheCouriers.filter(c => !q || `${c.id || ""} ${c.sender?.name || ""} ${c.receiver?.name || ""}`.toLowerCase().includes(q));
+    if (!list.length) { box.innerHTML = "<p style='color:var(--muted);'>No courier orders found.</p>"; return; }
+    box.innerHTML = list.map(c => {
+      const opts = ["Pending", "Assigned", "Picked Up", "In Transit", "Delivered", "Cancelled"]
+        .map(st => `<option value="${st}" ${c.status === st ? "selected" : ""}>${st}</option>`).join("");
+      return `<div class="list-row">
+        <div class="row-flex">
+          <b>🚚 ${esc(c.id)} • ${esc(c.sender?.name || "Sender")} → ${esc(c.receiver?.name || "Receiver")}</b>
+          <span class="pill ${c.status === "Delivered" ? "done" : "delivery"}">${esc(c.status || "Pending")}</span>
+        </div>
+        <small style="color:var(--muted); display:block; margin-top:4px;">Pickup: ${esc(c.pickupAddress || "")} → Drop: ${esc(c.dropAddress || "")}</small>
+        <div style="margin-top:8px;">
+          <select style="max-width:200px;" onchange="updateStaffCourierStatus('${esc(c.id)}', this.value)">${opts}</select>
+        </div>
+      </div>`;
+    }).join("");
+  }
+</script>
+</body>
+</html>
